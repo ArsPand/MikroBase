@@ -35,6 +35,9 @@ struct UserProfile
 
     // Seconds left at "now": -1 when there is no expiry, 0 when it is over.
     int64_t RemainingSeconds(int64_t now) const;
+
+    // An active profile that cannot serve any more (time over or a limit used up), also before it is marked Expired.
+    bool Finished(int64_t now) const;
 };
 
 } // namespace mikrobase

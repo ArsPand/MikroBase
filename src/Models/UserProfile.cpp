@@ -27,4 +27,10 @@ int64_t UserProfile::RemainingSeconds(int64_t now) const
     return expiresAt > now ? expiresAt - now : 0;
 }
 
+bool UserProfile::Finished(int64_t now) const
+{
+    return status == UserProfileStatus::Active &&
+           (RemainingSeconds(now) == 0 || downloadRemaining == 0 || uploadRemaining == 0 || totalRemaining == 0);
+}
+
 } // namespace mikrobase

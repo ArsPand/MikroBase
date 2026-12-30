@@ -92,8 +92,16 @@ void VpnClientController::Sync(const std::shared_ptr<ApiCall> &call)
                         account.Set("sharedUsers", user.sharedUsers);
                         account.Set("onlineSessions", online.ok && online.value.count(user.id) ? online.value.at(user.id) : static_cast<int64_t>(0));
                         JsonValue list = JsonValue::MakeArray();
-                        for (const UserProfileDetail &p : profiles.value)
+                        for (UserProfileDetail p : profiles.value) {
+                            // the app must never see a plan as active that is over: the status in the database follows
+                            // only with the next expiry pass (up to a minute later)
+                            UserProfile &up = p.userProfile;
+                            if (up.Finished(now)) {
+                                up.status = UserProfileStatus::Expired;
+                                up.endedAt = up.expiresAt > 0 && up.expiresAt <= now ? up.expiresAt : now;
+                            }
                             list.Push(ApiJson::FromUserProfile(p, now));
+                        }
                         account.Set("profiles", std::move(list));
 
                         JsonValue data = JsonValue::MakeObject();
