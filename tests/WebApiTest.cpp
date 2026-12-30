@@ -457,6 +457,19 @@ static void TestServices()
     // ---- the connections of the user (paged, newest first) and the password, through the app API
     DatabaseResult carlRow = db.Execute(DatabaseStatement("SELECT id FROM users WHERE owner_id = ? AND username = 'carl'", {seller2Id}));
     const int64_t carlId = carlRow.Ok() ? carlRow.At(0, 0).AsInt64() : 0;
+
+    // a plan that is over but not marked yet: the app gets it as expired
+    {
+        const Http plan = shop.Post("/api/profiles", R"({"name":"Short","validitySeconds":60})");
+        db.Execute(DatabaseStatement("INSERT INTO user_profiles(user_id, profile_id, status, assigned_at, started_at, expires_at, ended_at, "
+                                     "download_remaining, upload_remaining, total_remaining) VALUES(?, ?, 'active', 1000, 1000, 2000, 0, -1, -1, -1)",
+                                     {carlId, plan.json.Get("data").Get("id").AsInt()}));
+        const Http answer = appNew.Post("/api/client/v1/sync", R"({"username":"carl","password":"same"})");
+        const JsonValue &list = answer.json.Get("data").Get("account").Get("profiles");
+        Check(list.Size() == 1 && list.At(0).Get("status").AsString() == "expired" && list.At(0).Get("endedAt").AsInt() == 2000,
+              "sync: a plan that is over is sent as expired");
+        db.Execute(DatabaseStatement("DELETE FROM user_profiles WHERE user_id = ?", {carlId}));
+    }
     for (int i = 0; i < 5; ++i)
         db.Execute(DatabaseStatement("INSERT INTO sessions(owner_id, user_id, router_id, username, acct_session_id, framed_ip, started_at, last_update, "
                                      "ended_at, download_bytes, upload_bytes, terminate_cause, active) VALUES(?, ?, ?, 'carl', ?, '10.1.1.1', ?, ?, ?, 100, 50, 'User-Request', ?)",

@@ -273,7 +273,7 @@ with "OK"), oldest id first. Emoji are plain Unicode in `body` — render them a
 ### 6.4 `account.profiles[]`
 
 Informational (the user's plans); none of it is needed to connect. Fields: `id`, `profileId`, `name`, `nameForUsers` (the
-name to show to the user — prefer it when not empty), `status` (`active` / `waiting` / `expired`), `assignedAt`, `startedAt`,
+name to show to the user — prefer it when not empty), `status` (`active` / `waiting` / `expired`; a plan whose time or a volume is used up is always sent as `expired`, so with no `active` and no `waiting` plan the account cannot connect; a switched off account answers `403 account_disabled` instead), `assignedAt`, `startedAt`,
 `expiresAt`, `endedAt` (Unix seconds, `0` = not set), `remainingSeconds` (seconds left; `-1` = time is not limited; for an `expired` profile it is what was left when it ended, usually `0`. To show "expired N ago" compute `serverTime - expiresAt`),
 `downloadRemaining`, `uploadRemaining`, `totalRemaining` (bytes left; the one that is not limited is `0` together with a
 `0` limit), `validitySeconds`, `downloadLimit`, `uploadLimit`, `totalLimit` (bytes, `0` = unlimited). Show a summary of the
